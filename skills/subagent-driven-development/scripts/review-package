@@ -4,6 +4,7 @@
 # call. Using the recorded per-task BASE (not HEAD~1) keeps multi-commit
 # tasks intact.
 #
+<<<<<<< HEAD
 # When the plan's ledger exists, the package ends with its Ruling: lines
 # (parked findings carry one) and deferred minors, so a reviewer weighs the
 # calls already made from
@@ -11,10 +12,16 @@
 # scoped re-reviews do not need them).
 #
 # Usage: review-package PLAN_FILE BASE HEAD [OUTFILE] [--ledger|--no-ledger]
+=======
+# Usage: review-package [-C DIR] PLAN_FILE BASE HEAD [OUTFILE]
+>>>>>>> upstream/main
 # Default OUTFILE: <repo-root>/.superpowers/sdd/<plan-basename>/review-<base7>..<head7>.diff
 # (named per range, so a re-review after fixes gets a distinct fresh file).
+# The repository is the one sdd-repo names; -C DIR runs as if started in DIR,
+# as in sdd-workspace.
 set -euo pipefail
 
+<<<<<<< HEAD
 ledger=1
 args=()
 for a in "$@"; do
@@ -33,14 +40,42 @@ plan=${args[0]}
 base=${args[1]}
 head=${args[2]}
 [ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+=======
+here=$(cd "$(dirname "$0")" && pwd)
+if [ "${1:-}" = "-C" ]; then
+  [ -d "${2:-}" ] || { echo "bad -C directory: ${2:-}" >&2; exit 2; }
+  cd "$2"
+  shift 2
+fi
 
-git rev-parse --verify --quiet "$base" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
-git rev-parse --verify --quiet "$head" >/dev/null || { echo "bad HEAD: $head" >&2; exit 2; }
+if [ $# -lt 3 ] || [ $# -gt 4 ]; then
+  echo "usage: review-package [-C DIR] PLAN_FILE BASE HEAD [OUTFILE]" >&2
+  exit 2
+fi
+
+plan=$1
+base=$2
+head=$3
+>>>>>>> upstream/main
+
+# Invoke via bash rather than direct exec: some extractors (Python zipfile)
+# strip Unix exec bits when unpacking marketplace packages (#2040).
+repo=$("${BASH:-bash}" "$here/sdd-repo" --with-commit)
+
+# Resolve/validate deleted plans via sdd-workspace before range guards, even
+# when an explicit OUTFILE is passed (#2630).
+dir=""
+if [ ! -f "$plan" ]; then
+  dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
+fi
+
+git -C "$repo" rev-parse --verify --quiet "${base}^{commit}" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
+git -C "$repo" rev-parse --verify --quiet "${head}^{commit}" >/dev/null || { echo "bad HEAD: $head" >&2; exit 2; }
 
 # Range guards (exit 3): a wrong-branch HEAD yields a range that is empty or
 # not rooted at BASE; either would silently produce a bogus review package.
-git merge-base --is-ancestor "$base" "$head" || { echo "HEAD is not a descendant of BASE: ${base}..${head}" >&2; exit 3; }
-[ "$(git rev-list --count "${base}..${head}")" -gt 0 ] || { echo "empty commit range: ${base}..${head}" >&2; exit 3; }
+git -C "$repo" merge-base --is-ancestor "$base" "$head" || { echo "HEAD is not a descendant of BASE: ${base}..${head}" >&2; exit 3; }
+[ "$(git -C "$repo" rev-list --count "${base}..${head}")" -gt 0 ] || { echo "empty commit range: ${base}..${head}" >&2; exit 3; }
 
 # Invoke via bash rather than direct exec: some extractors (Python zipfile)
 # strip Unix exec bits when unpacking marketplace packages (#2040).
@@ -48,21 +83,31 @@ dir=$("${BASH:-bash}" "$(cd "$(dirname "$0")" && pwd)/sdd-workspace" "$plan")
 if [ "${#args[@]}" -eq 4 ]; then
   out=${args[3]}
 else
+<<<<<<< HEAD
   out="$dir/review-$(git rev-parse --short "$base")..$(git rev-parse --short "$head").diff"
+=======
+  dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
+  out="$dir/review-$(git -C "$repo" rev-parse --short "$base")..$(git -C "$repo" rev-parse --short "$head").diff"
+>>>>>>> upstream/main
 fi
 
 {
   echo "# Review package: ${base}..${head}"
   echo
   echo "## Commits"
+<<<<<<< HEAD
   # Trailers included, so a reviewer can see a mandated trailer is present.
   git log --format='%h %s%n%(trailers:only,unfold)' "${base}..${head}" \
     | sed '/^$/d; /^[0-9a-f]\{7,\} /!s/^/    /'
+=======
+  git -C "$repo" log --format=medium "${base}..${head}"
+>>>>>>> upstream/main
   echo
   echo "## Files changed"
-  git diff --stat "${base}..${head}"
+  git -C "$repo" diff --stat "${base}..${head}"
   echo
   echo "## Diff"
+<<<<<<< HEAD
   git diff -U10 "${base}..${head}"
   if [ "$ledger" -eq 1 ] && [ -f "$dir/progress.md" ]; then
     echo
@@ -75,7 +120,10 @@ fi
     echo
     grep -E 'Ruling:|minor \(deferred\)' "$dir/progress.md" || echo "(none yet)"
   fi
+=======
+  git -C "$repo" diff -U10 "${base}..${head}"
+>>>>>>> upstream/main
 } > "$out"
 
-commits=$(git rev-list --count "${base}..${head}")
+commits=$(git -C "$repo" rev-list --count "${base}..${head}")
 echo "wrote ${out}: ${commits} commit(s), $(wc -c < "$out" | tr -d ' ') bytes"

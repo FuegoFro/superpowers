@@ -9,7 +9,7 @@ description: Use when creating new skills, editing existing skills, or verifying
 
 **Writing skills IS Test-Driven Development applied to process documentation.**
 
-**Personal skills live in your runtime's skills directory** (`~/.claude/skills/` on Claude Code) — see [codex-tools.md](../using-superpowers/references/codex-tools.md) or [gemini-tools.md](../using-superpowers/references/gemini-tools.md) for the path on those runtimes. Codex, Copilot CLI, and Gemini CLI all also recognize `~/.agents/skills/` as a cross-runtime alias.
+**Personal skills live in your runtime's skills directory** (`~/.claude/skills/` on Claude Code) — see [gemini-tools.md](../using-superpowers/references/gemini-tools.md) for the path on Gemini CLI. Codex, Copilot CLI, and Gemini CLI all also recognize `~/.agents/skills/` as a cross-runtime alias.
 
 You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply), and refactor (close loopholes).
 
@@ -17,7 +17,7 @@ You write test cases (pressure scenarios with subagents), watch them fail (basel
 
 **REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
 
-**Official guidance:** For Anthropic's official skill authoring best practices, see anthropic-best-practices.md. This document provides additional patterns and guidelines that complement the TDD-focused approach in this skill.
+**Official guidance:** For Anthropic's official skill authoring best practices, see references/anthropic-best-practices.md. This document provides additional patterns and guidelines that complement the TDD-focused approach in this skill.
 
 ## What is a Skill?
 
@@ -90,95 +90,23 @@ skills/
 - Code patterns (< 50 lines)
 - Everything else
 
-## SKILL.md Structure
+## Writing SKILL.md
 
-**Frontmatter (YAML):**
-- Two required fields: `name` and `description` (see [agentskills.io/specification](https://agentskills.io/specification) for all supported fields)
-- Max 1024 characters total
-- `name`: Use letters, numbers, and hyphens only (no parentheses, special chars)
-- `description`: Third-person, describes ONLY when to use (NOT what it does)
-  - Start with "Use when..." to focus on triggering conditions
-  - Include specific symptoms, situations, and contexts
-  - **NEVER summarize the skill's process or workflow** (see SDO section for why)
-  - Keep under 500 characters if possible
+A skill's `description` says only when to use it: triggering conditions and
+symptoms, starting with "Use when...". It never summarizes the skill's
+workflow, because an agent that reads a workflow summary follows it instead
+of reading the skill.
 
-```markdown
----
-name: Skill-Name-With-Hyphens
-description: Use when [specific triggering conditions and symptoms]
----
+When you write or change a skill's frontmatter, name or description, or
+need to cut its size, read [references/discovery.md](references/discovery.md):
+the SKILL.md template, description and keyword guidance, naming, token
+budgets, and cross-referencing other skills.
 
-# Skill Name
+## Flowcharts
 
-## Overview
-What is this? Core principle in 1-2 sentences.
-
-## When to Use
-[Small inline flowchart IF decision non-obvious]
-
-Bullet list with SYMPTOMS and use cases
-When NOT to use
-
-## Core Pattern (for techniques/patterns)
-Before/after code comparison
-
-## Quick Reference
-Table or bullets for scanning common operations
-
-## Implementation
-Inline code for simple patterns
-Link to file for heavy reference or reusable tools
-
-## Common Mistakes
-What goes wrong + fixes
-
-## Real-World Impact (optional)
-Concrete results
-```
-
-
-## Skill Discovery Optimization (SDO)
-
-**Critical for discovery:** Future agents need to FIND your skill
-
-The description states triggering conditions only ("Use when..."), never
-the skill's process: an agent handed a workflow summary follows it instead of
-reading the body. Rich descriptions with BAD/GOOD examples, keyword coverage,
-naming, token efficiency, cross-references, and how agents find a skill:
-[skill-discovery.md](skill-discovery.md).
-
-### Token Efficiency: body size (this fork's addition)
-
-Claude Code re-attaches every invoked skill body after each compaction, cut at
-20,000 characters, and a skill whose job is done rides along anyway; every
-fresh session or subagent that loads the skill pays its full size too. So
-SKILL.md keeps the rules with their reasons, recognition tables, the evidence
-behind a rule, and a one-line pointer per moved block. Flowcharts, worked
-examples, long procedures used once, bash and code samples, and checklists
-that duplicate prose move to sibling files, which load on demand with Read.
-Leave the section heading in SKILL.md where a block moves (heading plus
-pointer), so upstream merges conflict on small hunks only. Relocate text
-unchanged rather than rewording it: the wording is what was tested.
-`tests/claude-code/test-skill-body-size.sh` fails any SKILL.md above 20,000
-characters and warns above 12,000.
-
-## Flowchart Usage
-
-When a flowchart earns its place: [flowcharts.md](flowcharts.md) has the
-decision graph and how to render a skill's graphs for your human partner.
-
-**Use flowcharts ONLY for:**
-- Non-obvious decision points
-- Process loops where you might stop too early
-- "When to use A vs B" decisions
-
-**Never use flowcharts for:**
-- Reference material → Tables, lists
-- Code examples → Markdown blocks
-- Linear instructions → Numbered lists
-- Labels without semantic meaning (step1, helper2)
-
-See `graphviz-conventions.dot` in this directory for graphviz style rules.
+When you add or change a flowchart in a skill, read
+[references/flowcharts.md](references/flowcharts.md) first: when a flowchart
+earns its place, the graphviz conventions, and how to render one.
 
 ## Code Examples
 
@@ -255,7 +183,7 @@ Before writing guidance, classify the baseline failure. The form that bulletproo
 
 | Baseline failure | Right form | Wrong form |
 |---|---|---|
-| Skips/violates a rule under pressure (knows better, does it anyway) | Prohibition + rationalization table + red flags (see Bulletproofing below) | Soft guidance ("prefer...", "consider...") |
+| Skips/violates a rule under pressure (knows better, does it anyway) | Prohibition + rationalization table + red flags (see references/bulletproofing.md) | Soft guidance ("prefer...", "consider...") |
 | Complies, but output has the wrong shape (bloated prompt, buried verdict, restated spec) | Positive recipe or contract: state what the output IS — its parts, in order | Prohibition list ("don't restate", "never narrate") |
 | Omits a required element from something they already produce | Structural: REQUIRED field or slot in the template they fill in | Prose reminders near the template |
 | Behavior should depend on a condition | Conditional keyed to an observable predicate ("if the brief exists, reference it") | Unconditional rule + exemption clauses |
@@ -266,84 +194,12 @@ Before writing guidance, classify the baseline failure. The form that bulletproo
 - **No nuance clauses.** "Don't X unless it matters" reopens the negotiation — appending a single nuance clause to a winning recipe degraded it from consistent to noisy in the same wording tests. Express a real exception as its own conditional on an observable predicate.
 - **Exemption clauses don't scope.** "This limit doesn't apply to code blocks" still suppresses code blocks. If part of the output must be exempt, restructure so the rule can't reach it.
 
-## Making Discipline Skills Hold Under Pressure
+## Bulletproofing Against Rationalization
 
-Skills that enforce discipline (like TDD) face real pressure: time, sunk cost, exhaustion. The
-failure mode is *silent* skipping — the rule quietly not applied. Everything in this toolkit
-targets silence, not judgment.
-
-**Scope:** this toolkit is for discipline failures — an agent that knows the rule and skips it under pressure. For wrong-shaped output or omitted elements, prohibition-based bulletproofing backfires; use the forms in Match the Form to the Failure instead.
-
-**Psychology note:** persuasion-principles.md covers the research on compliance techniques
-(Cialdini, 2021; Meincke et al., 2025), why this library declines most of that toolkit, and the
-trust-based mechanisms below in full.
-
-### State the Bright Line With Its Reason
-
-Absolute rules should be few, clear, and carry their reason once — stated as consequence, not
-authority:
-
-<Bad>
-```markdown
-Write code before test? Delete it. No exceptions. Delete means delete.
-```
-</Bad>
-
-<Good>
-```markdown
-Write code before test? Delete it and start over. Keeping it as "reference" biases your tests
-toward the implementation — they verify what the code does instead of what it should do. The
-understanding you built writing it is the part you keep.
-```
-</Good>
-
-### Frame Recognition Data Honestly
-
-Trigger phrases captured in baseline testing ("just this once", "keep it as reference") are
-measured-effective decision-time data — keep collecting and listing them. Frame them as signals
-prompting an honest check, never as verdicts on the reader:
-
-```markdown
-## Warning Signs — Pause and Check
-
-These have historically preceded silently skipped process:
-
-- Code before test
-- "I already manually tested it"
-- "This is different because..."
-
-**When one fires: pause and check honestly. Then either return to the process, or make your
-case for an exception out loud before proceeding.**
-```
-
-### Build an Objections Table
-
-Capture objections from baseline testing and answer them **on the merits** — the answer column
-must argue, not dismiss. An objection you can only counter with "no exceptions" is an objection
-you haven't answered yet:
-
-```markdown
-| Objection | Answer |
-|-----------|--------|
-| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
-| "I'll test after" | Tests written after pass immediately — which proves nothing about their ability to catch the bug. |
-| "Tests after achieve same goals" | Tests-after answer "what does this do?"; tests-first answer "what should this do?" |
-```
-
-### Include the Deviation Protocol
-
-Every discipline skill's escape hatch is the same: **deviation is allowed, silence is not.**
-Somewhere near the rule, say what announcing a deviation looks like ("if you conclude this rule
-doesn't fit, say which rule, why, and what you're doing instead — before proceeding"). This
-preserves the human veto point without pretending the rule fits every case its author never saw.
-
-### Update SDO for Violation Symptoms
-
-Add to description: symptoms of when you're ABOUT to violate the rule:
-
-```yaml
-description: use when implementing any feature or bugfix, before writing implementation code
-```
+When the baseline failure is a discipline failure, read
+[references/bulletproofing.md](references/bulletproofing.md) before you write
+the guidance: closing loopholes, the spirit-vs-letter line, the
+rationalization table, and the red-flags list.
 
 ## RED-GREEN-REFACTOR for Skills
 
@@ -380,7 +236,7 @@ Full pressure-scenario runs are the final gate, but they are slow and expensive 
 
 Micro-tests verify wording; they do not replace pressure scenarios for discipline skills.
 
-**Testing methodology:** See [testing-skills-with-subagents.md](testing-skills-with-subagents.md) for the complete testing methodology:
+**Testing methodology:** See [references/testing-skills-with-subagents.md](references/testing-skills-with-subagents.md) for the complete testing methodology:
 - How to write pressure scenarios
 - Pressure types (time, sunk cost, authority, exhaustion)
 - Plugging holes systematically
